@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: fitlog-v2 record-service
-  version: 0.1.0
+  version: 0.3.0
 servers:
   - url: http://localhost:8081
     description: ローカル環境
@@ -36,8 +36,246 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Readiness"
+  /weights:
+    post:
+      operationId: recordWeight
+      summary: 体重を記録する
+      description: 同じ日に複数回記録できる。同じ内容を再送すると、別の記録として登録される。
+      tags: [weights]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WeightInput"
+      responses:
+        "201":
+          description: 記録した
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WeightRecord"
+        "400":
+          description: 入力が不正（invalid_json、invalid_weight、invalid_measured_at）
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "415":
+          description: Content-Typeがapplication/jsonではない（unsupported_media_type）
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          $ref: "#/components/responses/InternalError"
+    get:
+      operationId: listWeights
+      summary: 体重の記録を測定日時の新しい順に取得する
+      tags: [weights]
+      parameters:
+        - name: limit
+          in: query
+          description: 最大件数
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 30
+      responses:
+        "200":
+          description: 体重の記録
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/WeightRecord"
+        "400":
+          description: limitが不正（invalid_limit）
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /lifestyles:
+    get:
+      operationId: listLifestyles
+      summary: 生活習慣の記録を日付の新しい順に取得する
+      tags: [lifestyles]
+      parameters:
+        - name: limit
+          in: query
+          description: 最大件数
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 30
+      responses:
+        "200":
+          description: 生活習慣の記録
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/LifestyleRecord"
+        "400":
+          description: limitが不正（invalid_limit）
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /lifestyles/{date}:
+    parameters:
+      - name: date
+        in: path
+        required: true
+        description: ユーザーの現地の日付
+        schema:
+          type: string
+          format: date
+    put:
+      operationId: saveLifestyle
+      summary: 1日の生活習慣を記録または修正する
+      description: 1日1件。登録済みの日付なら全項目を置き換える。
+      tags: [lifestyles]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Lifestyle"
+      responses:
+        "200":
+          description: 保存した
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LifestyleRecord"
+        "400":
+          description: 入力が不正（invalid_json、invalid_date、invalid_lifestyle）
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "415":
+          description: Content-Typeがapplication/jsonではない（unsupported_media_type）
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          $ref: "#/components/responses/InternalError"
+    get:
+      operationId: getLifestyle
+      summary: 指定した日の生活習慣を取得する
+      tags: [lifestyles]
+      responses:
+        "200":
+          description: 生活習慣の記録
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LifestyleRecord"
+        "400":
+          description: 日付が不正（invalid_date）
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: その日の記録がない（not_found）
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          $ref: "#/components/responses/InternalError"
 components:
+  responses:
+    InternalError:
+      description: サーバー内部のエラー（internal）
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
   schemas:
+    WeightInput:
+      type: object
+      required: [weightKg, measuredAt]
+      properties:
+        weightKg:
+          type: number
+          minimum: 20
+          maximum: 300
+          multipleOf: 0.1
+        measuredAt:
+          type: string
+          format: date-time
+          description: 測定日時。未来の日時は指定できない（時計のずれとして5分まで許容する）。
+    WeightRecord:
+      type: object
+      required: [id, weightKg, measuredAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        weightKg:
+          type: number
+        measuredAt:
+          type: string
+          format: date-time
+          description: 測定日時（UTC）
+    Level:
+      type: string
+      enum: [low, normal, high]
+    Lifestyle:
+      type: object
+      required: [exercise, meal, sleep, snack, stress]
+      properties:
+        exercise:
+          $ref: "#/components/schemas/Level"
+        meal:
+          $ref: "#/components/schemas/Level"
+        sleep:
+          $ref: "#/components/schemas/Level"
+        snack:
+          type: string
+          enum: [none, low, high]
+        stress:
+          $ref: "#/components/schemas/Level"
+    LifestyleRecord:
+      allOf:
+        - $ref: "#/components/schemas/Lifestyle"
+        - type: object
+          required: [date]
+          properties:
+            date:
+              type: string
+              format: date
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          description: プログラムで判別するための識別子
+        message:
+          type: string
+          description: 開発者向けの説明
     Liveness:
       type: object
       required: [status, service]

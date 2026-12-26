@@ -1,6 +1,6 @@
 # システム構成
 
-## Phase 1（実装済み・ローカル環境）
+## 現在の構成（ローカル環境）
 
 ```mermaid
 flowchart LR
@@ -8,6 +8,7 @@ flowchart LR
   subgraph compose["Docker Compose"]
     frontend["frontend<br/>React / Vite<br/>:5173"]
     record["record-service<br/>Go<br/>:8081"]
+    migrate["record-migrate<br/>起動前に1回実行"]
     prediction["prediction-service<br/>FastAPI<br/>:8082"]
     subgraph pg["PostgreSQL :5432"]
       recordDb[("record_db")]
@@ -18,6 +19,7 @@ flowchart LR
   frontend -->|"/api/record"| record
   frontend -->|"/api/prediction"| prediction
   record --> recordDb
+  migrate -->|スキーマを適用| recordDb
   prediction --> predictionDb
 ```
 

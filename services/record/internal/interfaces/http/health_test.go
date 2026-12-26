@@ -33,7 +33,7 @@ func TestHealth(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			rec := httptest.NewRecorder()
-			NewRouter(tt.db, slog.New(slog.DiscardHandler)).ServeHTTP(rec, httptest.NewRequest(tt.method, tt.path, nil))
+			NewRouter(tt.db, nil, nil, testUser, slog.New(slog.DiscardHandler)).ServeHTTP(rec, httptest.NewRequest(tt.method, tt.path, nil))
 			if rec.Code != tt.wantCode {
 				t.Errorf("code = %d, want %d", rec.Code, tt.wantCode)
 			}
@@ -54,5 +54,5 @@ func TestReadyBoundsDatabaseCheck(t *testing.T) {
 		}
 		return nil
 	})
-	NewRouter(db, slog.New(slog.DiscardHandler)).ServeHTTP(httptest.NewRecorder(), httptest.NewRequest("GET", "/health/ready", nil))
+	NewRouter(db, nil, nil, testUser, slog.New(slog.DiscardHandler)).ServeHTTP(httptest.NewRecorder(), httptest.NewRequest("GET", "/health/ready", nil))
 }

@@ -1,6 +1,6 @@
 # frontend
 
-React / TypeScript / Viteによる画面です。現在は各サービスの稼働状況を表示します。
+React / TypeScript / Viteによる画面です。体重と生活習慣の記録と履歴、各サービスの稼働状況を表示します。
 
 Node.js 24以上が必要です。手元のNode.jsが古い場合は、リポジトリのルートでDockerを使って検証できます。
 

@@ -3,17 +3,22 @@ package config
 import "testing"
 
 func TestLoad(t *testing.T) {
-	const url = "postgres://localhost/test"
+	const (
+		url  = "postgres://localhost/test"
+		user = "00000000-0000-4000-8000-000000000001"
+	)
 	tests := map[string]struct {
 		env      map[string]string
 		wantPort string
 		wantErr  bool
 	}{
-		"default port":     {map[string]string{"DATABASE_URL": url}, "8080", false},
-		"custom port":      {map[string]string{"DATABASE_URL": url, "PORT": "9000"}, "9000", false},
-		"missing database": {map[string]string{}, "", true},
-		"non-numeric port": {map[string]string{"DATABASE_URL": url, "PORT": "abc"}, "", true},
-		"port too large":   {map[string]string{"DATABASE_URL": url, "PORT": "65536"}, "", true},
+		"default port":     {map[string]string{"DATABASE_URL": url, "DEV_USER_ID": user}, "8080", false},
+		"custom port":      {map[string]string{"DATABASE_URL": url, "DEV_USER_ID": user, "PORT": "9000"}, "9000", false},
+		"missing database": {map[string]string{"DEV_USER_ID": user}, "", true},
+		"missing user":     {map[string]string{"DATABASE_URL": url}, "", true},
+		"invalid user":     {map[string]string{"DATABASE_URL": url, "DEV_USER_ID": "abc"}, "", true},
+		"non-numeric port": {map[string]string{"DATABASE_URL": url, "DEV_USER_ID": user, "PORT": "abc"}, "", true},
+		"port too large":   {map[string]string{"DATABASE_URL": url, "DEV_USER_ID": user, "PORT": "65536"}, "", true},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {

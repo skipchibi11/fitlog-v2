@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"net/http"
 	"time"
+	"uuid"
 )
 
 const (
@@ -29,7 +30,7 @@ type healthResponse struct {
 }
 
 // NewRouter はルーティング済みの http.Handler を返す。
-func NewRouter(db Pinger, logger *slog.Logger) http.Handler {
+func NewRouter(db Pinger, weights WeightService, lifestyles LifestyleService, userID uuid.UUID, logger *slog.Logger) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /health/live", func(w http.ResponseWriter, _ *http.Request) {
 		writeJSON(w, http.StatusOK, healthResponse{Status: statusOK, Service: serviceName})
@@ -49,6 +50,13 @@ func NewRouter(db Pinger, logger *slog.Logger) http.Handler {
 			Checks:  map[string]string{"database": status},
 		})
 	})
+
+	h := &recordHandler{weights: weights, lifestyles: lifestyles, userID: userID, logger: logger}
+	mux.HandleFunc("POST /weights", h.createWeight)
+	mux.HandleFunc("GET /weights", h.listWeights)
+	mux.HandleFunc("PUT /lifestyles/{date}", h.putLifestyle)
+	mux.HandleFunc("GET /lifestyles/{date}", h.getLifestyle)
+	mux.HandleFunc("GET /lifestyles", h.listLifestyles)
 	return mux
 }
 

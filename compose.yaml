@@ -19,15 +19,27 @@ services:
       timeout: 3s
       retries: 20
 
+  # 未適用のマイグレーションを適用して終了する（docs/adr/0005）
+  record-migrate:
+    build: ./services/record
+    entrypoint: ["/migrate"]
+    environment:
+      DATABASE_URL: postgres://record_db:${RECORD_DB_PASSWORD:?}@postgres:5432/record_db?sslmode=disable
+    depends_on:
+      postgres:
+        condition: service_healthy
+
   record-service:
     build: ./services/record
     environment:
+      # 認証を導入するまでの、全記録の持ち主（docs/adr/0006）
+      DEV_USER_ID: 00000000-0000-4000-8000-000000000001
       DATABASE_URL: postgres://record_db:${RECORD_DB_PASSWORD:?}@postgres:5432/record_db?sslmode=disable
     ports:
       - "127.0.0.1:${RECORD_PORT:-8081}:8080"
     depends_on:
-      postgres:
-        condition: service_healthy
+      record-migrate:
+        condition: service_completed_successfully
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/health/live"]
       interval: 5s

@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import { afterEach, expect, test, vi } from 'vitest';
 import { App } from './App';
 import { fetchHealth } from './health';
@@ -15,7 +15,9 @@ test('サービスごとの状態を独立して表示する', async () => {
   );
   render(<App />);
 
-  const [record, prediction] = screen.getAllByRole('listitem');
+  const [record, prediction] = within(
+    screen.getByRole('list', { name: 'サービスの稼働状況' }),
+  ).getAllByRole('listitem');
   await vi.waitFor(() => {
     expect(record?.textContent).toBe('record-service正常');
     expect(prediction?.textContent).toContain('準備未完了');

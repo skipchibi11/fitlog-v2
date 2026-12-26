@@ -35,3 +35,45 @@ li {
 .unreachable {
   color: light-dark(#b3261e, #ff9a92);
 }
+
+form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 1rem;
+}
+
+label {
+  display: grid;
+  gap: 0.25rem;
+}
+
+input,
+button {
+  padding: 0.5rem;
+  font: inherit;
+}
+
+[role='alert'] {
+  flex-basis: 100%;
+  margin: 0;
+  color: light-dark(#b3261e, #ff9a92);
+}
+
+fieldset {
+  display: flex;
+  gap: 1rem;
+  flex-basis: 100%;
+  margin: 0;
+  border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+}
+
+.option {
+  display: flex;
+  align-items: center;
+}
+
+section > label {
+  justify-content: start;
+  margin-bottom: 1rem;
+}

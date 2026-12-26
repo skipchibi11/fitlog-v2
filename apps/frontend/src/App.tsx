@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { fetchHealth, services, type Health } from './health';
+import { Lifestyles } from './Lifestyles';
+import { Weights } from './Weights';
 
 const labels: Record<Health, string> = {
   ready: '正常',
@@ -32,8 +34,10 @@ export function App() {
   return (
     <main>
       <h1>fitlog-v2</h1>
+      <Weights />
+      <Lifestyles />
       <h2>サービスの稼働状況</h2>
-      <ul>
+      <ul aria-label="サービスの稼働状況">
         {services.map((service) => (
           <ServiceStatus key={service.name} {...service} />
         ))}

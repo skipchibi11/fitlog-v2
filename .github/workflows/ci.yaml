@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        path: [services/record, services/prediction, apps/frontend]
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build --target test ${{ matrix.path }}
+
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - run: cp .env.example .env
+      - run: docker compose up --build --wait --wait-timeout 180
+      - name: Repositoryの結合テスト
+        run: ./services/record/integration-test.sh
+      - name: 画面と同じ経路で記録と履歴を確認
+        run: |
+          api=http://localhost:5173/api/record
+          url=$api/weights
+          curl -fsS --json '{"weightKg":65.4,"measuredAt":"2026-01-01T00:00:00Z"}' "$url"
+          curl -fsS "$url" | jq -e '.items | length == 1 and .[0].weightKg == 65.4'
+          for snack in none high; do
+            curl -fsS -X PUT --json '{"exercise":"low","meal":"normal","sleep":"high","snack":"'$snack'","stress":"low"}' "$api/lifestyles/2026-01-01"
+          done
+          curl -fsS "$api/lifestyles" | jq -e '.items | length == 1 and .[0].snack == "high"'
+      - if: failure()
+        run: docker compose logs --no-color

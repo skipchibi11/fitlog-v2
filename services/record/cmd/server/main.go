@@ -10,6 +10,7 @@ import (
 	"syscall"
 	"time"
 
+	"fitlog-v2/record/internal/application/usecase"
 	"fitlog-v2/record/internal/config"
 	"fitlog-v2/record/internal/infrastructure/persistence"
 	httpapi "fitlog-v2/record/internal/interfaces/http"
@@ -40,9 +41,12 @@ func run(logger *slog.Logger) error {
 	}
 	defer pool.Close()
 
+	weights := usecase.NewWeights(persistence.NewWeightRecordRepository(pool), time.Now)
+	lifestyles := usecase.NewLifestyles(persistence.NewLifestyleRecordRepository(pool), time.Now)
+
 	server := &http.Server{
 		Addr:              ":" + cfg.Port,
-		Handler:           httpapi.NewRouter(pool, logger),
+		Handler:           httpapi.NewRouter(pool, weights, lifestyles, cfg.DevUserID, logger),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,
 		WriteTimeout:      10 * time.Second,

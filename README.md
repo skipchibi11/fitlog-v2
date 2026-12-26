@@ -2,7 +2,7 @@
 
 体重・食事・生活習慣を記録し、機械学習による体重予測とAIによる分析を行うWebアプリケーションです。マイクロサービス、DDD、イベント駆動、Google Cloudの学習を目的としています。
 
-**現在はPhase 1（土台）です。** 記録や予測の機能はまだなく、各サービスの起動とヘルスチェックまで動作します。
+**現在はPhase 2（記録機能）です。** 体重と生活習慣の記録、修正（生活習慣のみ）、履歴表示が動作します。予測はまだありません。
 
 ## 起動方法
 
@@ -13,7 +13,7 @@ cp .env.example .env
 docker compose up --build --wait
 ```
 
-http://localhost:5173 を開き、両サービスが「正常」と表示されれば完了です。
+http://localhost:5173 を開き、両サービスが「正常」と表示されれば完了です。DBのマイグレーションは起動時に自動で適用されます。
 
 | サービス | URL |
 |---|---|
@@ -41,18 +41,24 @@ docker build --target test services/prediction
 docker build --target test apps/frontend
 ```
 
+起動中の環境を使って、DBを含む結合テストも実行できます。
+
+```sh
+./services/record/integration-test.sh
+```
+
 変更がない場合はキャッシュが使われます。必ず再実行するには`--no-cache`を付けてください。
 
 ## 構成
 
 | ディレクトリ | 内容 | 状態 |
 |---|---|---|
-| [apps/frontend](apps/frontend/) | React / TypeScript / Vite | 初期構築済み |
+| [apps/frontend](apps/frontend/) | React / TypeScript / Vite | 記録画面を実装済み |
 | [apps/gateway](apps/gateway/) | APIの入口 | 未実装 |
-| [services/record](services/record/) | 記録管理（Go） | 初期構築済み |
+| [services/record](services/record/) | 記録管理（Go） | 体重と生活習慣の記録を実装済み |
 | [services/prediction](services/prediction/) | 体重予測（Python / FastAPI） | 初期構築済み |
 | [services/user](services/user/)、[analytics](services/analytics/)、[advice](services/advice/)、[notification](services/notification/) | その他のサービス | 未実装 |
-| [contracts](contracts/) | OpenAPIとイベントのスキーマ | ヘルスチェックと共通項目のみ |
+| [contracts](contracts/) | OpenAPIとイベントのスキーマ | 記録API、ヘルスチェック、イベントの共通項目 |
 | [infrastructure](infrastructure/) | DB初期化、Terraform | Terraformは未実装 |
 
 ## ドキュメント

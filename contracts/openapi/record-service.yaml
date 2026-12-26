@@ -1,0 +1,65 @@
+openapi: 3.1.0
+info:
+  title: fitlog-v2 record-service
+  version: 0.1.0
+servers:
+  - url: http://localhost:8081
+    description: ローカル環境
+paths:
+  /health/live:
+    get:
+      operationId: getLiveness
+      summary: プロセスの生存確認（依存先は確認しない）
+      tags: [health]
+      responses:
+        "200":
+          description: 稼働中
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Liveness"
+  /health/ready:
+    get:
+      operationId: getReadiness
+      summary: リクエストを処理できる状態かの確認（DB接続を含む）
+      tags: [health]
+      responses:
+        "200":
+          description: 処理可能
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Readiness"
+        "503":
+          description: 依存先が利用できない
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Readiness"
+components:
+  schemas:
+    Liveness:
+      type: object
+      required: [status, service]
+      properties:
+        status:
+          const: ok
+        service:
+          const: record-service
+    Readiness:
+      type: object
+      required: [status, service, checks]
+      properties:
+        status:
+          $ref: "#/components/schemas/Status"
+        service:
+          const: record-service
+        checks:
+          type: object
+          required: [database]
+          properties:
+            database:
+              $ref: "#/components/schemas/Status"
+    Status:
+      type: string
+      enum: [ok, unavailable]

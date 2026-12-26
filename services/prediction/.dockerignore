@@ -1,0 +1,7 @@
+.git
+.venv
+**/__pycache__
+.*_cache
+*.egg-info
+README.md
+Dockerfile

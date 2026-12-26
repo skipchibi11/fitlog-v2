@@ -1,0 +1,75 @@
+name: fitlog-v2
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?.env.example を .env にコピーしてください}
+      RECORD_DB_PASSWORD: ${RECORD_DB_PASSWORD:?}
+      PREDICTION_DB_PASSWORD: ${PREDICTION_DB_PASSWORD:?}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./infrastructure/postgres/init.sh:/docker-entrypoint-initdb.d/init.sh:ro
+    healthcheck:
+      # TCPで確認する（初期化中の一時サーバーはUnixソケットのみで待ち受ける）
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  record-service:
+    build: ./services/record
+    environment:
+      DATABASE_URL: postgres://record_db:${RECORD_DB_PASSWORD:?}@postgres:5432/record_db?sslmode=disable
+    ports:
+      - "127.0.0.1:${RECORD_PORT:-8081}:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/health/live"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  prediction-service:
+    build: ./services/prediction
+    environment:
+      DATABASE_URL: postgres://prediction_db:${PREDICTION_DB_PASSWORD:?}@postgres:5432/prediction_db?sslmode=disable
+    ports:
+      - "127.0.0.1:${PREDICTION_PORT:-8082}:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as r; r.urlopen('http://127.0.0.1:8080/health/live', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  frontend:
+    build:
+      context: ./apps/frontend
+      target: dev
+    environment:
+      RECORD_SERVICE_URL: http://record-service:8080
+      PREDICTION_SERVICE_URL: http://prediction-service:8080
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-5173}:5173"
+    volumes:
+      - ./apps/frontend/src:/app/src:ro
+    depends_on:
+      record-service:
+        condition: service_healthy
+      prediction-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:5173/"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  postgres-data:

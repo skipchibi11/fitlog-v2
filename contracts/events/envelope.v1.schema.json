@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Domain event envelope v1",
+  "description": "全ドメインイベントの共通項目。payload の形は eventType と eventVersion の組で決まる。",
+  "type": "object",
+  "required": ["eventId", "eventType", "eventVersion", "occurredAt", "correlationId", "payload"],
+  "additionalProperties": false,
+  "properties": {
+    "eventId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "イベントの一意な識別子。再配信でも変わらず、コンシューマーの重複排除に使う。"
+    },
+    "eventType": {
+      "enum": [
+        "UserRegistered",
+        "WeightRecorded",
+        "MealRecorded",
+        "ExerciseRecorded",
+        "PredictionCompleted",
+        "GoalAchieved"
+      ]
+    },
+    "eventVersion": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "payload スキーマのバージョン。互換性のない変更で増やす。"
+    },
+    "occurredAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "事象が発生した日時（発行日時ではない）。"
+    },
+    "correlationId": {
+      "type": "string",
+      "minLength": 1,
+      "description": "一連の処理を追跡するための識別子。"
+    },
+    "payload": { "type": "object" }
+  }
+}
